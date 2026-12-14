@@ -171,7 +171,8 @@ LD_SDK_KEY=sdk-your-sdk-key
 LD_CLIENT_KEY=your-client-side-id
 ```
 
-Do not put quotes around the values.
+Do not put quotes around the values, and do not put `export` in front of
+the names.
 
 The `.env` file is in `.gitignore`, so your keys will not be committed. You
 can also set `LD_SDK_KEY` and `LD_CLIENT_KEY` as normal environment
@@ -236,7 +237,7 @@ whenever a flag value changes for the current context, whatever the cause.
 
 | Problem                                      | Fix                                                                                                     |
 | -------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `Could not resolve placeholder 'LD_SDK_KEY'` | A key is missing (the message may name `LD_CLIENT_KEY` instead). Create the `.env` file in the project folder and run the `java -jar` command from that folder. |
+| `Could not resolve placeholder 'LD_SDK_KEY'` | A key is missing (the message may name `LD_CLIENT_KEY` instead). Create the `.env` file in the project folder and run the `java -jar` command from that folder. If the file is there, check the lines do not start with `export`. |
 | `LaunchDarkly SDK failed to initialize`      | The SDK key is wrong. Copy it again. Make sure it is the SDK key, not the mobile key or client-side ID. |
 | Browser console says `Environment not found` | The client-side ID is wrong, or it is from a different environment than the SDK key.                    |
 | A flag never changes in the browser          | Check **SDKs using Client-side ID** on that flag, and check the flag key matches exactly.               |
