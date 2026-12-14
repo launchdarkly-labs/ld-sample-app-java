@@ -42,7 +42,7 @@ need to reload.
 | Evaluate a flag in JavaScript | `showAnnouncement()` in `static/js/app.js`      |
 | Switch to a different context | `switchShopper()` in `static/js/app.js`         |
 
-The two Java files are in `src/main/java/com/lddemo/javaapp`. The page, its
+The Java files are in `src/main/java/com/lddemo/javaapp`. The page, its
 JavaScript and its images are in `src/main/resources/static`.
 
 ### A note on listeners
@@ -216,9 +216,10 @@ In your browser, navigate to:
 http://localhost:3000
 ```
 
-Press Ctrl+C to stop the server.
+If you change any file, stop the server, run `mvn package` again and start
+the server again.
 
-If you change any file, run `mvn package` again and restart the server.
+Press Ctrl+C to stop the server.
 
 ## Try it
 
@@ -237,11 +238,11 @@ whenever a flag value changes for the current context, whatever the cause.
 
 | Problem                                      | Fix                                                                                                     |
 | -------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `Could not resolve placeholder 'LD_SDK_KEY'` | A key is missing (the message may name `LD_CLIENT_KEY` instead). Create the `.env` file in the project folder and run the `java -jar` command from that folder. If the file is there, check the lines do not start with `export`. |
+| `LD_SDK_KEY is not set`                      | A key is missing (the message may name `LD_CLIENT_KEY` instead). Create the `.env` file in the project folder and run the `java -jar` command from that folder. If the file is there, check the lines do not start with `export`. |
 | `LaunchDarkly SDK failed to initialize`      | The SDK key is wrong. Copy it again. Make sure it is the SDK key, not the mobile key or client-side ID. |
 | Browser console says `Environment not found` | The client-side ID is wrong, or it is from a different environment than the SDK key.                    |
 | A flag never changes in the browser          | Check **SDKs using Client-side ID** on that flag, and check the flag key matches exactly.               |
 | Switching shoppers changes nothing           | Check the flag is **On** and the segments are in the same environment as your keys.                     |
-| Port 3000 is already in use                  | Stop the other program, or change `server.port` in `src/main/resources/application.properties`.         |
+| `Port 3000 was already in use`               | Stop the other program, or change `server.port` in `src/main/resources/application.properties`.         |
 
 Enjoy!

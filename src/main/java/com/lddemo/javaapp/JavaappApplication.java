@@ -20,8 +20,14 @@ import org.springframework.context.event.EventListener;
 
 import com.launchdarkly.sdk.server.LDClient;
 
+import jakarta.annotation.PreDestroy;
+
 @SpringBootApplication
 public class JavaappApplication {
+
+    /** The port the site runs on. It is set in src/main/resources/application.properties. */
+    @Value("${server.port}")
+    private int port;
 
     /**
      * Connect to LaunchDarkly. Create one client and share it for the life
@@ -43,7 +49,7 @@ public class JavaappApplication {
         if (client.isInitialized()) {
             System.out.println("LaunchDarkly SDK successfully initialized!");
         } else {
-            System.out.println("LaunchDarkly SDK failed to initialize. Flags will use fallback values.");
+            System.err.println("LaunchDarkly SDK failed to initialize. Flags will use fallback values.");
         }
         return client;
     }
@@ -56,11 +62,16 @@ public class JavaappApplication {
 
     @EventListener(ApplicationReadyEvent.class)
     public void onReady() {
-        System.out.println("ToggleWear Mini is running at http://localhost:3000");
+        System.out.println("ToggleWear Mini is running at http://localhost:" + port);
+    }
+
+    /** Spring calls this when the app stops, after it has closed the LaunchDarkly client. */
+    @PreDestroy
+    public void onStop() {
+        System.out.println("Service closed successfully");
     }
 
     public static void main(String[] args) {
-        // The port (3000) is set in src/main/resources/application.properties.
         SpringApplication.run(JavaappApplication.class, args);
     }
 

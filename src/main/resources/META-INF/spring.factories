@@ -1,0 +1,2 @@
+# Tells Spring Boot to use MissingKeyFailureAnalyzer when the app fails to start.
+org.springframework.boot.diagnostics.FailureAnalyzer=com.lddemo.javaapp.MissingKeyFailureAnalyzer
