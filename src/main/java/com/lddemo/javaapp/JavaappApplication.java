@@ -1,76 +1,67 @@
+// ToggleWear Mini: a small storefront that shows how to use LaunchDarkly
+// feature flags and targeting from Java and from JavaScript in the browser.
+//
+// This file starts the app and connects to LaunchDarkly.
+//
+// What to look for:
+//   1. Connecting to LaunchDarkly      -> ldClient() in this file
+//   2. Building a context              -> buildContext() in StoreController.java
+//   3. Evaluating a flag for a context -> getProducts() in StoreController.java
+//   4. The browser half                -> src/main/resources/static/js/app.js
+
 package com.lddemo.javaapp;
 
-import com.launchdarkly.sdk.LDContext;
-
-import io.github.cdimascio.dotenv.Dotenv;
-
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.event.EventListener;
-import java.io.BufferedWriter;
-import java.io.FileWriter;
-import java.io.IOException;
+
+import com.launchdarkly.sdk.server.LDClient;
 
 @SpringBootApplication
 public class JavaappApplication {
 
-	@EventListener(ApplicationReadyEvent.class)
-	public void onReady() {
-		System.out.printf("\n\n\nLaunchDarkly is ready!\n");
-	}
+    /**
+     * Connect to LaunchDarkly. Create one client and share it for the life
+     * of the app. It keeps a streaming connection open, so flag changes
+     * arrive within moments and every evaluation uses the latest rules.
+     *
+     * Spring calls this method once at startup and hands the client to
+     * StoreController. When the app stops, Spring calls the client's close()
+     * method, which sends any analytics events that are still waiting and
+     * then disconnects.
+     *
+     * LD_SDK_KEY comes from the .env file or from an environment variable.
+     */
+    @Bean
+    LDClient ldClient(@Value("${LD_SDK_KEY}") String sdkKey) {
+        // This waits up to 5 seconds for the first set of flag data.
+        LDClient client = new LDClient(sdkKey);
 
-	public static void main(String[] args) {
-		Dotenv dotenv = Dotenv.load();
-		String clientKey = dotenv.get("LD_CLIENT_KEY");
-		String fileName = "src/main/resources/static/js/keys.js";
-		String content = "const clientKey = \"" + clientKey + "\";\n";
+        if (client.isInitialized()) {
+            System.out.println("LaunchDarkly SDK successfully initialized!");
+        } else {
+            System.out.println("LaunchDarkly SDK failed to initialize. Flags will use fallback values.");
+        }
+        return client;
+    }
 
-		try (FileWriter fw = new FileWriter(fileName);
-				BufferedWriter bw = new BufferedWriter(fw)) {
-			bw.write(content);
-			System.out.println("Content successfully written to " + fileName);
-		} catch (IOException e) {
-			System.err.println("Error writing to file: " + e.getMessage());
-		}
+    // Note: the Java SDK can also tell you when a flag changes, with
+    // client.getFlagTracker().addFlagChangeListener(...). This app does not
+    // need it: the client always holds the latest flag data, so each request
+    // evaluates the current rules. The browser listens for changes instead
+    // (see static/js/app.js).
 
-		LdClient instance = LdClient.getInstance();
-		LDContext userContext = LDContext.builder("user-018e7bd4-ab96-782e-87b0-b1e32082b481")
-				.kind("user")
-				.name("Miriam Wilson")
-				.set("language", "en")
-				.set("tier", "premium")
-				.set("userId", "mwilson")
-				.set("role", "developer")
-				.set("email", "miriam.wilson@example.com")
-				.build();
-		LDContext devContext = LDContext.builder("device-018e7bd4-ab96-782e-87b0-b1e32082b481")
-				.kind("device")
-				.set("os", "macOS")
-				.set("osVersion", "15.6")
-				.set("model", "MacBook Pro")
-				.set("manufacturer", "Apple")
-				.build();
-		LDContext context = LDContext.multiBuilder()
-				.add(userContext)
-				.add(devContext)
-				.build();
+    @EventListener(ApplicationReadyEvent.class)
+    public void onReady() {
+        System.out.println("ToggleWear Mini is running at http://localhost:3000");
+    }
 
-		instance.setContext(context);
-		// String flag = "test-flag";
-		// LDClient client = LdClient.getClient();
-		// LDContext context = LDContext.builder("018e5dc7-c137-7a1f-bf20-406d17127f8b")
-		// .kind("device")
-		// .name("Linux")
-		// .build();
-
-		// client.getFlagTracker().addFlagValueChangeListener(flag, context, event -> {
-		// System.out.printf("Flag \"%s\" for context \"%s\" has changed from %s to
-		// %s\n", event.getKey(),
-		// context.getKey(), event.getOldValue(), event.getNewValue());
-		// });
-
-		SpringApplication.run(JavaappApplication.class, args);
-	}
+    public static void main(String[] args) {
+        // The port (3000) is set in src/main/resources/application.properties.
+        SpringApplication.run(JavaappApplication.class, args);
+    }
 
 }
