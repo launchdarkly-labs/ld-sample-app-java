@@ -59,7 +59,7 @@ Java server for the products again.
 ## Requirements
 
 * Java 17 or higher
-* Maven 3.9 or higher
+* Maven 3.9 or higher, or use the Maven wrapper included in this repo
 * A LaunchDarkly account. A free trial or Developer plan is enough.
 * A browser with internet access. The page loads the LaunchDarkly JavaScript
   SDK and a font from public CDNs.
@@ -186,6 +186,15 @@ mvn package
 ```
 
 The first build downloads the libraries, which takes a minute or two.
+
+If you do not have Maven installed, use the Maven wrapper in this repo
+instead. It downloads Maven for you:
+
+```
+./mvnw package
+```
+
+On Windows, use `mvnw.cmd package`.
 
 Then run the site from the project folder, so it can find the `.env` file:
 
