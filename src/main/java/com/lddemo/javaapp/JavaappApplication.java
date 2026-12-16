@@ -7,7 +7,8 @@
 //   1. Connecting to LaunchDarkly      -> ldClient() in this file
 //   2. Building a context              -> buildContext() in StoreController.java
 //   3. Evaluating a flag for a context -> getProducts() in StoreController.java
-//   4. The browser half                -> src/main/resources/static/js/app.js
+//   4. Sending a custom event          -> addToCart() in StoreController.java
+//   5. The browser half                -> src/main/resources/static/js/app.js
 
 package com.lddemo.javaapp;
 

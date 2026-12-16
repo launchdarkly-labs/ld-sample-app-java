@@ -1,9 +1,10 @@
-// ToggleWear Mini: the two routes the page calls, and the sample data
+// ToggleWear Mini: the three routes the page calls, and the sample data
 // behind them.
 //
 // What to look for in this file:
 //   1. Building a context              -> buildContext()
 //   2. Evaluating a flag for a context -> getProducts()
+//   3. Sending a custom event          -> addToCart()
 
 package com.lddemo.javaapp;
 
@@ -12,10 +13,15 @@ import java.util.List;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.fasterxml.jackson.annotation.JsonRawValue;
+import com.launchdarkly.sdk.EvaluationDetail;
 import com.launchdarkly.sdk.LDContext;
+import com.launchdarkly.sdk.LDValue;
+import com.launchdarkly.sdk.json.JsonSerialization;
 import com.launchdarkly.sdk.server.LDClient;
 
 @RestController
@@ -59,7 +65,7 @@ public class StoreController {
             new Product("Sticker Pack", 12, "stickers.webp", false),
             new Product("Canvas Tote", 24, "tote.webp", false));
 
-    // The shapes of the JSON that the two routes send to the browser.
+    // The shapes of the JSON that the three routes send to the browser.
 
     record ConfigResponse(String clientSideId, List<Shopper> shoppers) {
     }
@@ -68,7 +74,16 @@ public class StoreController {
     record PricedProduct(String name, int price, Integer memberPrice, String image, boolean earlyAccess) {
     }
 
-    record ProductsResponse(boolean memberPricing, List<PricedProduct> products) {
+    /**
+     * `memberPricingReason` is already JSON, made by the LaunchDarkly SDK.
+     * It looks like {"kind":"RULE_MATCH","ruleIndex":0,"ruleId":"..."}.
+     * `@JsonRawValue` puts it in the answer as it is.
+     */
+    record ProductsResponse(boolean memberPricing, @JsonRawValue String memberPricingReason,
+            List<PricedProduct> products) {
+    }
+
+    record CartResponse(String event, String product) {
     }
 
     // -----------------------------------------------------------------------
@@ -120,24 +135,31 @@ public class StoreController {
         return new ConfigResponse(clientSideId, SHOPPERS);
     }
 
+    /** Finds the shopper the browser asked for. Falls back to the guest. */
+    static Shopper findShopper(String shopperKey) {
+        for (Shopper shopper : SHOPPERS) {
+            if (shopper.key().equals(shopperKey)) {
+                return shopper;
+            }
+        }
+        return SHOPPERS.get(0);
+    }
+
     /**
      * GET /api/products?shopper=alex-rivera
      * Evaluates the `memberPricing` flag in Java for the chosen shopper.
      */
     @GetMapping("/api/products")
     ProductsResponse getProducts(@RequestParam(name = "shopper", required = false) String shopperKey) {
-        // Find the shopper the browser asked for. Fall back to the guest.
-        Shopper shopper = SHOPPERS.get(0);
-        for (Shopper each : SHOPPERS) {
-            if (each.key().equals(shopperKey)) {
-                shopper = each;
-            }
-        }
-        LDContext context = buildContext(shopper);
+        LDContext context = buildContext(findShopper(shopperKey));
 
         // Evaluate the flag. The last argument is the fallback value, used when
         // the flag does not exist or LaunchDarkly cannot be reached.
-        boolean memberPricing = client.boolVariation("memberPricing", context, false);
+        //
+        // boolVariation() gives only the value. boolVariationDetail() also
+        // gives the reason for the value, such as which rule matched.
+        EvaluationDetail<Boolean> detail = client.boolVariationDetail("memberPricing", context, false);
+        boolean memberPricing = detail.getValue();
 
         List<PricedProduct> products = new ArrayList<>();
         for (Product product : PRODUCTS) {
@@ -150,7 +172,27 @@ public class StoreController {
                     product.earlyAccess()));
         }
 
-        return new ProductsResponse(memberPricing, products);
+        // The SDK writes the reason as JSON for us.
+        String memberPricingReason = JsonSerialization.serialize(detail.getReason());
+
+        return new ProductsResponse(memberPricing, memberPricingReason, products);
+    }
+
+    /**
+     * POST /api/cart?shopper=alex-rivera&product=Bucket%20Hat
+     * Sends a custom event to LaunchDarkly. Metrics count these events, so
+     * you can measure what a flag change does to your shoppers.
+     */
+    @PostMapping("/api/cart")
+    CartResponse addToCart(@RequestParam(name = "shopper", required = false) String shopperKey,
+            @RequestParam(name = "product", defaultValue = "") String product) {
+        LDContext context = buildContext(findShopper(shopperKey));
+
+        // "add-to-cart" is the event key. A metric in LaunchDarkly listens for
+        // this key. The data is optional and can be any JSON.
+        client.trackData("add-to-cart", context, LDValue.buildObject().put("product", product).build());
+
+        return new CartResponse("add-to-cart", product);
     }
 
 }
